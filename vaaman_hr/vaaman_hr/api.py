@@ -28,6 +28,9 @@ from erpnext.controllers.status_updater import validate_status
 class vaaman_hr(OriginalAttendance):
     def validate(self):
        from erpnext.controllers.status_updater import validate_status
+       from vaaman_hr.vaaman_hr.half_day_leaves import mark_manual_attendance_from_form
+
+       mark_manual_attendance_from_form(self)
        validate_status(self.status, ["Present", "Absent", "On Leave", "Half Day", "Work From Home","Weekly Off","Holiday"])
        validate_active_employee(self.employee)
        self.validate_attendance_date()
