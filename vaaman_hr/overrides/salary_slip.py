@@ -122,7 +122,7 @@ class CustomSalarySlip(ERPNextSalarySlip):
                 "employee": self.employee,
                 "attendance_date": ["between", [self.start_date, self.end_date]],
                 "docstatus": 1,
-                "status": ["in", ["Present", "Half Day", "On Leave"]],
+                "status": "Present",
                 "custom_night_shift": 1,
             },
         )
