@@ -630,6 +630,9 @@ class CustomSalarySlip(ERPNextSalarySlip):
                             )
                             equivalent_lwp *= frac
                         payable_days += 1 - equivalent_lwp
+                    # No Leave Taken + Other Half Present += 0.5
+                    elif not row.leave_type:
+                        payable_days += daily_wages_fraction_for_half_day
                     else:
                         # Paid leave + Other Half Present (or Present without unpaid leave)
                         # → count as full present (HRMS default)
