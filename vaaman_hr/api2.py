@@ -2807,3 +2807,40 @@ def process_daily_auto_checkout():
         frappe.log_error(f"Successfully auto-checked out {len(checked_out_employees)} employees:\n{emp_list_str}", "Daily Auto Checkout Success")
     else:
         frappe.log_error("Daily Auto Checkout ran successfully but found 0 employees needing auto-checkout today.", "Daily Auto Checkout Status")
+
+
+
+
+
+
+@frappe.whitelist()
+def get_doctype_workflow(doctype=None):
+    if not doctype:
+        frappe.throw("doctype is required")
+
+    wf_name = frappe.db.get_value(
+        "Workflow",
+        {"document_type": doctype, "is_active": 1},
+        "name",
+    )
+
+    if not wf_name:
+        return {"active": False, "workflow": None}
+
+    wf = frappe.get_doc("Workflow", wf_name)
+    return {
+        "active": True,
+        "workflow": {
+            "name": wf.name,
+            "document_type": wf.document_type, 
+            "workflow_state_field": wf.workflow_state_field or "workflow_state",
+            "states": [
+                {
+                    "state": s.state, 
+                    "doc_status": s.doc_status, 
+                    "allow_edit": s.allow_edit, 
+                }
+                for s in (wf.states or []) 
+            ],
+        },
+    }
