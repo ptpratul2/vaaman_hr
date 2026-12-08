@@ -1,10 +1,12 @@
 import re
+import io
+import json
+import zipfile
 from datetime import timedelta
-
 import frappe
 from frappe import _
 from frappe.query_builder.functions import Count
-from frappe.utils import cint, flt, getdate
+from frappe.utils import cint, flt, getdate, now_datetime
 from packaging import version
 
 from hrms.payroll.doctype.salary_slip.salary_slip import(
@@ -1152,3 +1154,126 @@ def recalculate_salary_slips(names):
         )
 
     return {"updated": updated, "skipped": skipped, "failed": failed}
+
+
+
+
+
+
+
+
+PRINT_FORMAT_MAP = {
+    "HEAD OFFICE": "Head Office",
+    "Dolvi Staff": "Dolvi Staff",
+    "Dolvi Worker": "Dolvi Worker",
+    "Rudrapur Staff": "Rudrapur Staff",
+    "Rudrapur Worker": "Rudrapur Worker",
+    "Angul Staff": "Angul Staff",
+    "Angul Worker": "Angul Worker",
+    "Bokaro Staff": "Bokaro Staff",
+    "Bokaro Worker": "Bokaro Worker",
+    "JAMSHEDPUR STAFF": "Jamshedpur Staff",
+    "Jamshedpur Worker": "Jamshedpur Worker",
+    "Vedanta Jharsuguda P2 Staff": "Vedanta Jharsuguda P2 Staff",
+    "Vedanta Jharsuguda P2_Worker": "Vedanta Jharsuguda P2 Worker",
+}
+
+
+@frappe.whitelist()
+def enqueue_salary_slips_zip(slip_names, job_token=None):
+    if isinstance(slip_names, str):
+        slip_names = json.loads(slip_names)
+
+    if not slip_names:
+        frappe.throw("Please select at least one Salary Slip.")
+
+    frappe.enqueue(
+        "vaaman_hr.overrides.salary_slip.generate_salary_slips_zip",
+        queue="long",
+        timeout=1500,
+        slip_names=slip_names,
+        user=frappe.session.user,
+        job_token=job_token,
+    )
+    return {"status": "queued", "count": len(slip_names)}
+
+
+def generate_salary_slips_zip(slip_names, user, job_token=None):
+    frappe.set_user(user)
+    zip_buffer = io.BytesIO()
+    missing_formats = []
+    failed_slips = []
+    pdf_count = 0
+
+    slips = frappe.get_all(
+        "Salary Slip",
+        filters={"name": ["in", slip_names]},
+        fields=["name", "salary_structure"],
+    )
+
+    with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+        for slip in slips:
+            pf = PRINT_FORMAT_MAP.get(slip.salary_structure)
+            if not pf:
+                missing_formats.append(slip.name)
+                continue
+
+            try:
+                pdf_bytes = frappe.get_print(
+                    doctype="Salary Slip",
+                    name=slip.name,
+                    print_format=pf,
+                    as_pdf=True,
+                    letterhead="Vaaman Engineers",
+                    no_letterhead=0,
+                )
+                clean_name = slip.name.replace("/", "-") + ".pdf"
+                zf.writestr(clean_name, pdf_bytes)
+                pdf_count += 1
+            except Exception:
+                frappe.log_error(
+                    title=f"Salary Slip PDF Failed: {slip.name}",
+                    message=frappe.get_traceback(),
+                )
+                failed_slips.append(slip.name)
+
+    if pdf_count == 0:
+        frappe.publish_realtime(
+            "salary_slip_zip_ready",
+            {
+                "job_token": job_token,
+                "message": "No Salary Slips could be generated. Check Error Log for details.",
+                "title": "Download Failed",
+                "indicator": "red",
+            },
+            user=user,
+        )
+        return
+
+    timestamp = now_datetime().strftime("%Y%m%d_%H%M%S")
+    file_doc = frappe.get_doc({
+        "doctype": "File",
+        "file_name": f"Salary_Slips_{timestamp}.zip",
+        "is_private": 1,
+        "content": zip_buffer.getvalue(),
+    }).insert(ignore_permissions=True)
+    frappe.db.commit()
+
+    msg = f'<b>{pdf_count}</b> salary slip(s) are ready.<br><br>'
+    msg += f'<a class="btn btn-primary btn-sm" href="{file_doc.file_url}" download>Download ZIP</a>'
+
+    if missing_formats:
+        msg += f'<br><br><b>Missing Print Format:</b> {", ".join(missing_formats)}'
+    if failed_slips:
+        msg += f'<br><br><b>Failed:</b> {", ".join(failed_slips)}'
+
+    frappe.publish_realtime(
+        "salary_slip_zip_ready",
+        {
+            "job_token": job_token,
+            "message": msg,
+            "title": "Salary Slips Ready",
+            "indicator": "green" if not failed_slips else "orange",
+        },
+        user=user,
+    )
