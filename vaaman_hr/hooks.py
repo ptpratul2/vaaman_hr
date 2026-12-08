@@ -150,6 +150,7 @@ override_doctype_class = {
         "Compensatory Leave Request": "vaaman_hr.vaaman_hr.compoff.CompOff",
         "Leave Policy Assignment": "vaaman_hr.overrides.leave_policy_assignment.CustomLeavePolicyAssignment",
         "Salary Slip": "vaaman_hr.overrides.salary_slip.CustomSalarySlip",
+        "Prepared Report": "vaaman_hr.overrides.prepared_report.CustomPreparedReport",
         } 
 
 
