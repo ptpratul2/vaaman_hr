@@ -151,6 +151,7 @@ override_doctype_class = {
         "Leave Policy Assignment": "vaaman_hr.overrides.leave_policy_assignment.CustomLeavePolicyAssignment",
         "Salary Slip": "vaaman_hr.overrides.salary_slip.CustomSalarySlip",
         "Prepared Report": "vaaman_hr.overrides.prepared_report.CustomPreparedReport",
+        "Shift Type": "vaaman_hr.overrides.shift_type.CustomShiftType",
         } 
 
 

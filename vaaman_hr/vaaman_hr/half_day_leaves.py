@@ -76,7 +76,8 @@ def _ensure_manual_attendance_log(doc):
 def _is_manual_attendance(doc):
     if not doc or not doc.get("name"):
         return False
-    if doc.flags.get("vaaman_manual_attendance"):
+    flags = getattr(doc, "flags", None)
+    if flags and flags.get("vaaman_manual_attendance"):
         return True
     return bool(
         frappe.db.exists(
@@ -84,6 +85,34 @@ def _is_manual_attendance(doc):
             {"attendance": doc.name, "action_taken": MANUAL_ATTENDANCE_ACTION},
         )
     )
+
+
+def is_protected_from_shift_auto_attendance(attendance):
+    """Head Office leave, attendance request, amend, and manual attendance stay as saved.
+
+    Shift Type Mark Attendance writes the other half with db.set_value, so the
+    hours-policy skip never runs. Call this before that write.
+    """
+    if not attendance:
+        return False
+    if isinstance(attendance, str):
+        attendance = frappe.db.get_value(
+            "Attendance",
+            attendance,
+            ["name", "employee", "attendance_request", "leave_application", "amended_from"],
+            as_dict=True,
+        )
+    if not attendance or not attendance.get("employee"):
+        return False
+    if not is_head_office_employee(attendance.get("employee")):
+        return False
+    if (
+        attendance.get("amended_from")
+        or attendance.get("attendance_request")
+        or attendance.get("leave_application")
+    ):
+        return True
+    return _is_manual_attendance(attendance)
 
 def apply_attendance_status(doc, working_hours, status, half_day_status, logs, late_entry=0, early_exit=0):
     in_dt, out_dt = get_policy_punch_times(logs) if logs else (None, None)
