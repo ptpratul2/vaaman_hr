@@ -147,6 +147,7 @@ import frappe
 from frappe.utils import getdate
 
 from hrms.hr.doctype.leave_application.leave_application import LeaveApplication
+from hrms.hr.utils import validate_active_employee
 
 from vaaman_hr.overrides.attendance_utils import (
     cancel_leave_attendance,
@@ -154,6 +155,15 @@ from vaaman_hr.overrides.attendance_utils import (
 )
 
 class CustomLeaveApplication(LeaveApplication):
+
+    def validate(self):
+        # HRMS runs validate_balance_leaves() before validate_leave_overlap(), so an
+        # overlapping leave for an employee with ~0 balance shows "Insufficient Balance".
+        # Run the (read-only) overlap check first so the duplicate/overlap error wins.
+        validate_active_employee(self.employee)
+        self.validate_dates()
+        self.validate_leave_overlap()
+        super().validate()
 
     def cancel_attendance(self):
         """Properly cancel attendance so checkins are handled; avoid silent db_set-only cancel."""
