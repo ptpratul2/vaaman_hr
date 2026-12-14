@@ -62,16 +62,13 @@
 		
 # 		relink_checkins_from_cancelled_attendance(self.employee, doc, date)
 import frappe
-from frappe.utils import getdate, flt
+from frappe.utils import getdate
 
 from hrms.hr.doctype.leave_application.leave_application import LeaveApplication
 
 from vaaman_hr.overrides.attendance_utils import (
     cancel_leave_attendance,
     relink_checkins_from_cancelled_attendance,
-)
-from vaaman_hr.vaaman_hr.half_day_leaves import (
-	apply_head_office_policy_to_attendance,
 )
 
 class CustomLeaveApplication(LeaveApplication):
@@ -103,20 +100,10 @@ class CustomLeaveApplication(LeaveApplication):
             branch = frappe.db.get_value("Employee",self.employee,"branch",)
 
             # -----------------------------------------------------
-            # HEAD OFFICE
-            # Let Head Office policy decide Other Half status.
-            # -----------------------------------------------------
-            if branch == "Head Office":
-                apply_head_office_policy_to_attendance(
-                    doc,
-                    enforce_lookback=False,
-                )
-
-            # -----------------------------------------------------
             # OTHER BRANCHES
-            # Keep existing behavior unchanged.
+            # Head Office leave status stays as the leave saved it.
             # -----------------------------------------------------
-            elif doc.status == "Half Day" and (doc.in_time or doc.out_time):
+            if branch != "Head Office" and doc.status == "Half Day" and (doc.in_time or doc.out_time):
                 frappe.db.set_value(
                     "Attendance",
                     doc.name,
@@ -157,19 +144,26 @@ class CustomLeaveApplication(LeaveApplication):
 
         relink_checkins_from_cancelled_attendance(self.employee, doc, date,)
 import frappe
-from frappe.utils import getdate, flt
+from frappe.utils import getdate
 
 from hrms.hr.doctype.leave_application.leave_application import LeaveApplication
+from hrms.hr.utils import validate_active_employee
 
 from vaaman_hr.overrides.attendance_utils import (
     cancel_leave_attendance,
     relink_checkins_from_cancelled_attendance,
 )
-from vaaman_hr.vaaman_hr.half_day_leaves import (
-	apply_head_office_policy_to_attendance,
-)
 
 class CustomLeaveApplication(LeaveApplication):
+
+    def validate(self):
+        # HRMS runs validate_balance_leaves() before validate_leave_overlap(), so an
+        # overlapping leave for an employee with ~0 balance shows "Insufficient Balance".
+        # Run the (read-only) overlap check first so the duplicate/overlap error wins.
+        validate_active_employee(self.employee)
+        self.validate_dates()
+        self.validate_leave_overlap()
+        super().validate()
 
     def cancel_attendance(self):
         """Properly cancel attendance so checkins are handled; avoid silent db_set-only cancel."""
@@ -199,13 +193,9 @@ class CustomLeaveApplication(LeaveApplication):
 
             # -----------------------------------------------------
             # HEAD OFFICE
-            # Let Head Office policy decide Other Half status.
+            # Leave status stays as saved. These two cases still force Present.
             # -----------------------------------------------------
             if branch == "Head Office":
-                apply_head_office_policy_to_attendance(
-                    doc,
-                    enforce_lookback=False,
-                )
                 # Set other half as Present for Attendance Request + Half Day Leave case
                 if (
                     doc.status == "Half Day"

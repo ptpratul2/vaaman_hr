@@ -22,7 +22,18 @@
         "options": "Leave Allocation",
         "insert_after": "attendance_request",
         "__islocal": 1
-       },       
+       }, 
+    {   "doctype": "Custom Field",
+        "dt": "Attendance",
+        "module": "Vaaman Hr",
+        "name": "Attendance-custom_night_shift",
+        "fieldname": "custom_night_shift",
+        "fieldtype": "Check",
+        "label": "Night Shift",
+        "options": "null",
+        "insert_after": "modify_half_day_status",
+        "__islocal": 1
+    },              
     {   "doctype": "Custom Field",
         "dt": "Employee",
         "module": "Vaaman Hr",
@@ -302,6 +313,17 @@
         "fieldtype": "Float",
         "label": "Paid Days",        
         "insert_after": "custom_pph",
+        "__islocal": 1   
+    },
+    {
+        "doctype": "Custom Field",
+        "dt": "Salary Slip",
+        "module": "Vaaman Hr",
+        "name": "Salary Slip-custom_night_shift",
+        "fieldname": "custom_night_shift",
+        "fieldtype": "Float",
+        "label": "Night Shift",        
+        "insert_after": "custom_paid_days",
         "__islocal": 1   
     },
     {
@@ -627,5 +649,16 @@
         "property_type": "Check",
         "__islocal": 1,
         "name": "Salary Structure Assignment-custom_other_allow_daily_rate-allow_on_submit"
+    },{
+        "doctype": "Property Setter",
+        "doctype_or_field": "DocField",
+        "doc_type": "Salary Structure Assignment",
+        "module": "Vaaman Hr",
+        "field_name": "custom_ot_fixed_rate",
+        "property": "allow_on_submit",
+        "value": "1",
+        "property_type": "Check",
+        "__islocal": 1,
+        "name": "Salary Structure Assignment-custom_ot_fixed_rate"
     }
 ]

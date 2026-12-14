@@ -357,7 +357,7 @@ def compute_head_office_status(attendance_date, logs, leave_application=None, em
     ):
         # Second half requires advance half-day leave application
         final_status = "Half Day"
-        final_half_day_status = "Present"
+        final_half_day_status = "Absent"
     elif leave_application:
         final_status = "Half Day"
         final_half_day_status = "Absent"
