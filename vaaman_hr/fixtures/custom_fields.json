@@ -66,6 +66,18 @@
         "insert_after": "total_weekly_off",
         "__islocal": 1
        },
+       {
+        "doctype": "Custom Field",
+        "dt": "Payment Days Master",
+        "module": "Vaaman Hr",
+        "name": "Payment Days Master-salary_structure",
+        "fieldname": "custom_salary_structure",
+        "fieldtype": "Link",
+        "label": "Salary Structure",
+        "options": "Salary Structure",
+        "insert_after": "staffworker",
+        "__islocal": 1
+        },
         {   "doctype": "Custom Field",
         "dt": "Salary Slip",
         "module": "Vaaman Hr",
