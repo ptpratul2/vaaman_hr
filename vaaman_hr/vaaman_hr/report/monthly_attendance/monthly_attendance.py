@@ -1706,6 +1706,7 @@ def get_rows(employee_details: dict, filters: Filters, holiday_map: dict, attend
     default_holiday_list = frappe.get_cached_value("Company", filters.company, "default_holiday_list")
 
     for employee, details in employee_details.items():
+        salary_structure = get_employee_salary_structure(employee,filters)
         emp_holiday_list = details.holiday_list or default_holiday_list
         # holidays = holiday_map.get(emp_holiday_list)
         total_days = get_total_days_in_month(filters)
@@ -1754,7 +1755,7 @@ def get_rows(employee_details: dict, filters: Filters, holiday_map: dict, attend
                 continue
 
             attendance_for_employee = get_attendance_status_for_detailed_view(
-                employee, filters, employee_attendance, holidays, details.date_of_joining, details.relieving_date, last_marked_day, details.branch, details.custom_staffworker
+                employee, filters, employee_attendance, holidays, details.date_of_joining, details.relieving_date, last_marked_day, details.branch, details.custom_staffworker,salary_structure
             )
             # set employee details in the first row
             attendance_for_employee[0].update({"employee": employee, "employee_name": details.employee_name, "custom_staffworker": details.custom_staffworker, "attendance_device_id": details.attendance_device_id,})
@@ -1852,7 +1853,7 @@ def get_attendance_summary_and_days(employee: str, filters: Filters) -> tuple[di
 
 
 def get_attendance_status_for_detailed_view(
-    employee: str, filters: Filters, employee_attendance: dict, holidays: list, date_of_joining=None, relieving_date=None,last_marked_day: int = 0,branch=None, staff_worker=None
+    employee: str, filters: Filters, employee_attendance: dict, holidays: list, date_of_joining=None, relieving_date=None,last_marked_day: int = 0,branch=None, staff_worker=None, salary_structure=None
 
 ) -> list[dict]:
 
@@ -2070,7 +2071,7 @@ def get_attendance_status_for_detailed_view(
                 row[cstr(day)] = abbr
                 
                 
-        paid_days, paid_days_extra_days = calculate_paid_days( branch, staff_worker, t_p, t_l, t_wo, t_h, t_pph,total_days)
+        paid_days, paid_days_extra_days = calculate_paid_days( branch, staff_worker, salary_structure, t_p, t_l, t_wo, t_h, t_pph,total_days)
         
         existing_overtime = get_total_overtime(employee, filters)
         existing_additional_ot = get_additional_ot(employee, filters)
@@ -2113,23 +2114,60 @@ def get_holiday_status(day: int, holidays: list) -> str:
                 return "Weekly Off"
             return "Holiday"
     return None
-# Paid days calculation is based on the total present days, total leaves, and total holidays.
-def calculate_paid_days(branch, staffworker, t_p, t_l, t_wo, t_h, t_pph,total_days):
+def get_employee_salary_structure(employee, filters):
+    total_days = get_total_days_in_month(filters)
+    month_end = getdate(f"{filters.year}-{filters.month}-{total_days}")
+    assignment = frappe.get_all(
+        "Salary Structure Assignment",
+        filters={
+            "employee" : employee,
+            "docstatus" : 1,
+            "from_date": ["<=", month_end],
+        },
+        fields=["salary_structure", "from_date"],
+        order_by="from_date desc",
+        limit_page_length=1,
+    )
+    if assignment:
+        return assignment[0].salary_structure
+    return None
 
-    payment_master = frappe.db.get_value(
+# Paid days calculation is based on the total present days, total leaves, and total holidays.
+def calculate_paid_days(branch, staffworker, salary_structure, t_p, t_l, t_wo, t_h, t_pph,total_days):
+
+    payment_master = frappe.get_all(
         "Payment Days Master",
-        {
+        filters= {
             "branch": branch,
             "staffworker": staffworker,
             "is_active": 1
+
         },
-        [
-            "payment_days_formula",
-            "custom_month_days_based",
+        fields=[ 
+            "payment_days_formula", "custom_month_days_based", "custom_salary_structure"
+
         ],
-        as_dict=True,
+        order_by = "modified desc",
         
     )
+    # 1. Exact Salary Structure match
+    specific_master = None
+    if salary_structure:
+        specific_master = next(
+            (
+                pm for pm in payment_master 
+                if pm.custom_salary_structure == salary_structure
+            ),
+            None
+        )
+    default_master = next(
+        (
+            pm for pm in payment_master 
+            if not pm.custom_salary_structure
+        ),
+        None
+    )
+    payment_master = specific_master or default_master
 
     if not  payment_master:
         return 0,0
@@ -2137,14 +2175,15 @@ def calculate_paid_days(branch, staffworker, t_p, t_l, t_wo, t_h, t_pph,total_da
     month_days_based = payment_master.custom_month_days_based
 
     if formula:
-        values = { "P": t_p, "PL": t_l, "WO": t_wo, "H": t_h, "PPH": t_pph,}
+        values = { "P": t_p, "PL": t_l, "WO": t_wo, "H": t_h, "PPH": t_pph, "TotalDays": total_days}
         
     
     
-        row_paid_days = safe_eval(formula, None, values)
+        row_paid_days = frappe.safe_eval(formula, None, values)
     else:
-        row_paid_days = t_p + t_l 
+        row_paid_days = t_p + t_l + t_wo + t_h + t_pph
     extra_days = 0
+    paid_days = row_paid_days
     if month_days_based:
         max_paid_days = total_days - 4
 
@@ -2153,8 +2192,7 @@ def calculate_paid_days(branch, staffworker, t_p, t_l, t_wo, t_h, t_pph,total_da
             paid_days = max_paid_days
         else:
             paid_days = row_paid_days
-    else:
-        paid_days = row_paid_days
+    
         
     return paid_days, extra_days
 
