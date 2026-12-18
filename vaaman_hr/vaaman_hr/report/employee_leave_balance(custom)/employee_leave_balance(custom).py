@@ -231,7 +231,9 @@ def get_batched_allocated_leaves(employees: list[str], from_date, to_date) -> di
 		.select(ledger.employee, ledger.leave_type, Sum(ledger.leaves).as_("leaves"))
 		.where(
 			(ledger.docstatus == 1)
-			& (ledger.transaction_type == "Leave Allocation")
+			# Leave Adjustment changes the allocated total (same as Employee Leave Balance).
+			# It is not a leave application, so it must not be counted under leaves taken.
+			& (ledger.transaction_type.isin(["Leave Allocation", "Leave Adjustment"]))
 			& (ledger.employee.isin(employees))
 			& ((ledger.from_date[from_date:to_date]) | (ledger.to_date[from_date:to_date]))
 			& (ledger.is_expired == 0)
