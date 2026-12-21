@@ -134,16 +134,25 @@ def get_data(filters: Filters) -> list:
 				carry_forwarded = flt(cf_map.get(key, 0))
 
 				previous = previous_allocations.get(key)
-				if (
+				on_allocation_boundary = bool(
 					previous
 					and previous.get("to_date")
 					and getdate(previous.to_date) == getdate(opening_balance_date)
-				):
+				)
+				if on_allocation_boundary:
 					opening = carry_forwarded
 				else:
 					opening = flt(opening_map.get(key, 0))
 
-				closing = new_allocation + opening - (expired_leaves + leaves_taken)
+				# Same as Employee Leave Balance: carry forward is part of allocated
+				# leaves unless it is already the opening balance on the period boundary.
+				allocated_leaves = new_allocation + carry_forwarded
+				if on_allocation_boundary:
+					allocated_leaves -= carry_forwarded
+
+				new_allocation = allocated_leaves
+				# Match Employee Leave Balance: expire is rounded before it is subtracted.
+				closing = new_allocation + opening - (flt(expired_leaves, precision) + leaves_taken)
 
 			# Skip empty rows to avoid noise and extra work in the UI
 			if not any(
@@ -235,7 +244,7 @@ def get_batched_allocated_leaves(employees: list[str], from_date, to_date) -> di
 			# It is not a leave application, so it must not be counted under leaves taken.
 			& (ledger.transaction_type.isin(["Leave Allocation", "Leave Adjustment"]))
 			& (ledger.employee.isin(employees))
-			& ((ledger.from_date[from_date:to_date]) | (ledger.to_date[from_date:to_date]))
+			& (ledger.from_date[from_date:to_date])
 			& (ledger.is_expired == 0)
 			& (ledger.is_carry_forward == 0)
 		)
@@ -272,7 +281,7 @@ def get_batched_cf_leaves(employees: list[str], from_date, to_date) -> dict:
 			(ledger.docstatus == 1)
 			& (ledger.transaction_type == "Leave Allocation")
 			& (ledger.employee.isin(employees))
-			& ((ledger.from_date[from_date:to_date]) | (ledger.to_date[from_date:to_date]))
+			& (ledger.from_date[from_date:to_date])
 			& (ledger.is_expired == 0)
 			& (ledger.is_carry_forward == 1)
 		)

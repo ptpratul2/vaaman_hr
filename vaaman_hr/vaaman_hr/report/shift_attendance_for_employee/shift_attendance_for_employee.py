@@ -90,7 +90,7 @@ def get_columns():
 	
 		{
 			"label": _("Branch"),
-			"fieldname": "custome_branch",
+			"fieldname": "custom_branch",
 			"fieldtype": "Link",
 			"options": "Branch",
 			"width": 150,
@@ -131,9 +131,13 @@ def get_report_summary(data):
 			present_records += 1
 		elif entry.status == "Half Day":
 			half_day_records += 1
-		else:
+		elif entry.status == "Absent":
 			absent_records += 1
-		
+
+		if entry.late_entry:
+			late_entries += 1
+		if entry.early_exit:
+			early_exits += 1
 
 	return [
 		{
@@ -154,7 +158,18 @@ def get_report_summary(data):
 			"label": _("Absent Records"),
 			"datatype": "Int",
 		},
-	
+		{
+			"value": late_entries,
+			"indicator": "Red",
+			"label": _("Late Entries"),
+			"datatype": "Int",
+		},
+		{
+			"value": early_exits,
+			"indicator": "Red",
+			"label": _("Early Exits"),
+			"datatype": "Int",
+		},
 	]
 
 
@@ -197,8 +212,10 @@ def get_query(filters):
 			attendance.in_time,
 			attendance.out_time,
 			attendance.working_hours,
-			attendance.custom_over_time,			
-			attendance.custom_branch,			
+			attendance.custom_over_time,
+			attendance.custom_branch,
+			attendance.late_entry,
+			attendance.early_exit,
 			attendance.company,						
 		)
 		.where(attendance.docstatus == 1)

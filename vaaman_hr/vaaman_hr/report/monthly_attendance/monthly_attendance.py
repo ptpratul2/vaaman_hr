@@ -1576,7 +1576,6 @@ def get_attendance_records(filters: Filters) -> list[dict]:
         .where(
             (Attendance.docstatus == 1)
             & (Attendance.company.isin(filters.companies))
-            & (Attendance.custom_branch == filters.branch)	
             & (Extract("month", Attendance.attendance_date) == filters.month)
             & (Extract("year", Attendance.attendance_date) == filters.year)
         )
@@ -1584,9 +1583,6 @@ def get_attendance_records(filters: Filters) -> list[dict]:
 
     if filters.employee:
         query = query.where(Attendance.employee == filters.employee)
-    
-    if filters.branch:
-        query = query.where(Attendance.custom_branch == filters.branch)
     query = query.orderby(Attendance.employee, Attendance.attendance_date)
 
     return query.run(as_dict=1)
@@ -1632,6 +1628,8 @@ def get_employee_related_details(filters: Filters) -> tuple[dict, list]:
 
     if filters.employee:
         query = query.where(Employee.name == filters.employee)
+    if filters.branch:
+        query = query.where(Employee.branch == filters.branch)
     if filters.staff_worker:
         query = query.where(Employee.custom_staffworker == filters.staff_worker)
     group_by = filters.group_by
@@ -1828,7 +1826,6 @@ def get_attendance_summary_and_days(employee: str, filters: Filters) -> tuple[di
             (Attendance.docstatus == 1)
             & (Attendance.employee == employee)
             & (Attendance.company.isin(filters.companies))
-            & (Attendance.custom_branch == filters.branch)	
             & (Extract("month", Attendance.attendance_date) == filters.month)
             & (Extract("year", Attendance.attendance_date) == filters.year)
         )
@@ -1842,7 +1839,6 @@ def get_attendance_summary_and_days(employee: str, filters: Filters) -> tuple[di
             (Attendance.docstatus == 1)
             & (Attendance.employee == employee)
             & (Attendance.company.isin(filters.companies))
-            & (Attendance.custom_branch == filters.branch)	
             & (Extract("month", Attendance.attendance_date) == filters.month)
             & (Extract("year", Attendance.attendance_date) == filters.year)
         )
@@ -2259,7 +2255,6 @@ def get_entry_exits_summary(employee: str, filters: Filters) -> dict[str, float]
             (Attendance.docstatus == 1)
             & (Attendance.employee == employee)
             & (Attendance.company.isin(filters.companies))
-            & (Attendance.custom_branch == filters.branch)	
             & (Extract("month", Attendance.attendance_date) == filters.month)
             & (Extract("year", Attendance.attendance_date) == filters.year)
         )
