@@ -1,6 +1,7 @@
 import frappe
+from frappe import _
 from frappe.model.meta import get_field_precision
-from frappe.utils import add_months, flt, get_first_day, getdate
+from frappe.utils import add_months, flt, formatdate, get_first_day, getdate
 
 from hrms.hr.doctype.leave_policy_assignment.leave_policy_assignment import (
 	LeavePolicyAssignment,
@@ -49,6 +50,37 @@ def calculate_monthly_prorated_leaves(annual_allocation, from_date, to_date):
 
 
 class CustomLeavePolicyAssignment(LeavePolicyAssignment):
+	def validate(self):
+		super().validate()
+		self.validate_calendar_year_period()
+
+	def validate_calendar_year_period(self):
+		"""Vaaman leave is allocated year-wise, from 1 Jan to 31 Dec."""
+		if not self.effective_from or not self.effective_to:
+			frappe.throw(_("Effective From and Effective To are required for leave allocation."))
+
+		effective_from = getdate(self.effective_from)
+		effective_to = getdate(self.effective_to)
+		year_end = getdate(f"{effective_from.year}-12-31")
+
+		if effective_to < effective_from:
+			frappe.throw(
+				_("Effective To {0} cannot be before Effective From {1}.").format(
+					frappe.bold(formatdate(effective_to)),
+					frappe.bold(formatdate(effective_from)),
+				)
+			)
+
+		if effective_to > year_end:
+			frappe.throw(
+				_(
+					"Leave allocation is year-wise. Effective To must be on or before {0}. This assignment ends on {1}."
+				).format(
+					frappe.bold(formatdate(year_end)),
+					frappe.bold(formatdate(effective_to)),
+				)
+			)
+
 	def set_dates(self):
 		super().set_dates()
 
