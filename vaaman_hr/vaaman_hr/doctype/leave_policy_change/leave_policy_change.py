@@ -13,6 +13,7 @@ from hrms.hr.doctype.leave_ledger_entry.leave_ledger_entry import create_leave_l
 from vaaman_hr.overrides.leave_policy_assignment import (
 	PRORATED_LEAVE_TYPES,
 	calculate_monthly_prorated_leaves,
+	get_proration_start_date,
 )
 
 
@@ -706,7 +707,12 @@ class LeavePolicyChange(Document):
 		if annual is None:
 			return None
 
-		target = flt(calculate_monthly_prorated_leaves(annual, alloc.from_date, old_end), 3)
+		date_of_joining = frappe.db.get_value("Employee", self.employee, "date_of_joining")
+		proration_start = get_proration_start_date(alloc.from_date, date_of_joining)
+		if getdate(proration_start) > getdate(old_end):
+			target = 0
+		else:
+			target = flt(calculate_monthly_prorated_leaves(annual, proration_start, old_end), 3)
 
 		current = flt(
 			frappe.db.sql(
