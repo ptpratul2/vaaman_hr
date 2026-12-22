@@ -13,7 +13,10 @@
   "column_break_kyc",
   "enable_aadhaar_match",
   "kyc_help_section",
-  "kyc_help"
+  "kyc_help",
+  "attendance_freeze_tab",
+  "freeze_override_role",
+  "frozen_attendance_periods"
  ],
  "fields": [
   {
@@ -64,12 +67,30 @@
    "fieldname": "kyc_help",
    "fieldtype": "HTML",
    "options": "<div class=\"text-muted\" style=\"padding: 8px 0;\">\n<ul>\n<li><b>PAN Match</b> verifies PAN status and confirms that the employee name and date of birth match official records. Requires PAN, Employee Name, and Date of Birth.</li>\n<li><b>Aadhaar Match</b> confirms PAN\u2013Aadhaar linkage. Requires PAN and Aadhaar Number.</li>\n<li>Enable only the checks required for your process. When both options are disabled, no external KYC verification is triggered on Employee save.</li>\n</ul>\n</div>"
+  },
+  {
+   "fieldname": "attendance_freeze_tab",
+   "fieldtype": "Tab Break",
+   "label": "Attendance Freeze"
+  },
+  {
+   "description": "Users with this role can freeze attendance and modify records within frozen periods.",
+   "fieldname": "freeze_override_role",
+   "fieldtype": "Link",
+   "label": "Allowed Role to Edit Frozen Attendance",
+   "options": "Role"
+  },
+  {
+   "fieldname": "frozen_attendance_periods",
+   "fieldtype": "Table",
+   "label": "Frozen Attendance Periods",
+   "options": "Attendance Freeze Period"
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-07-31 18:43:00.000000",
+ "modified": "2026-12-10 16:15:00.000000",
  "modified_by": "Administrator",
  "module": "Vaaman Hr",
  "name": "Vaaman Settings",
