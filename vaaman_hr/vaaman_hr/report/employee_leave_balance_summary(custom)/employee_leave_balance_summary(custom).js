@@ -19,16 +19,17 @@ frappe.query_reports["Employee Leave Balance Summary(Custom)"] = {
 			default: frappe.defaults.get_user_default("Company"),
 		},
 		{
-			fieldname: "employee",
-			label: __("Employee"),
-			fieldtype: "Link",
-			options: "Employee",
-		},
-		{
 			fieldname: "branch",
 			label: __("Branch"),
 			fieldtype: "Link",
 			options: "Branch",
+			reqd: 1,
+		},
+		{
+			fieldname: "employee",
+			label: __("Employee"),
+			fieldtype: "Link",
+			options: "Employee",
 		},
 		{
 			fieldname: "staff_worker",

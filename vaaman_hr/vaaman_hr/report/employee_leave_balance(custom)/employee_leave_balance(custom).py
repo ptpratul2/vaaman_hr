@@ -18,6 +18,9 @@ def execute(filters: Filters | None = None) -> tuple:
 	if filters.to_date <= filters.from_date:
 		frappe.throw(_('"From Date" can not be greater than or equal to "To Date"'))
 
+	if not filters.get("branch"):
+		frappe.throw(_("Branch is mandatory"))
+
 	columns = get_columns()
 	data = get_data(filters)
 	charts = get_chart_data(data, filters)

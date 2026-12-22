@@ -28,6 +28,7 @@ frappe.query_reports["Employee Leave Balance(Custom)"] = {
 			label: __("Branch"),
 			fieldtype: "Link",
 			options: "Branch",
+			reqd: 1,
 		},
 		{
 			fieldname: "staff_worker",

@@ -8,6 +8,10 @@ from hrms.hr.doctype.leave_application.leave_application import get_leave_detail
 
 
 def execute(filters=None):
+	filters = frappe._dict(filters or {})
+	if not filters.get("branch"):
+		frappe.throw(_("Branch is mandatory"))
+
 	leave_types = frappe.db.sql_list("select name from `tabLeave Type` order by name asc")
 
 	columns = get_columns(leave_types)
