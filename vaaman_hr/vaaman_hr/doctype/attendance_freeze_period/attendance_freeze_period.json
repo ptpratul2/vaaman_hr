@@ -1,0 +1,82 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "creation": "2026-12-10 15:47:44.252772",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "all_branches",
+  "branch",
+  "from_date",
+  "to_date",
+  "column_break_vsds",
+  "frozen_by",
+  "frozen_on"
+ ],
+ "fields": [
+  {
+   "default": "0",
+   "fieldname": "all_branches",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "All branches"
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Branch",
+   "mandatory_depends_on": "eval:!doc.all_branches",
+   "options": "Branch"
+  },
+  {
+   "fieldname": "from_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "From Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "to_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "To Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_vsds",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "frozen_by",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Frozen BY",
+   "options": "User"
+  },
+  {
+   "fieldname": "frozen_on",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Frozen On"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-22 12:29:37.879866",
+ "modified_by": "Administrator",
+ "module": "Vaaman Hr",
+ "name": "Attendance Freeze Period",
+ "owner": "khushboo.yadav@octavision.in",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}
