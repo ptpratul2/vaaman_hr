@@ -38,9 +38,13 @@ def apply_monkey_patch(app_name=None):
     import hrms.hr.utils
     hrms.hr.utils.get_monthly_earned_leave = custom_get_monthly_earned_leave
 
-    from vaaman_hr.overrides.leave_balance import apply_comp_off_balance_patch
+    from vaaman_hr.overrides.leave_balance import (
+        apply_comp_off_balance_patch,
+        apply_standard_leave_balance_report_patch,
+    )
 
     apply_comp_off_balance_patch()
+    apply_standard_leave_balance_report_patch()
 
     from vaaman_hr.overrides.salary_structure_assignment import (
         apply_salary_structure_assignment_patch,

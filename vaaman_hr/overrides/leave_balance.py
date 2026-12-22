@@ -116,6 +116,46 @@ def get_leave_details(
 	}
 
 
+def apply_leave_balance_patches(*args, **kwargs):
+	"""Apply leave-balance patches on each request or background job."""
+	apply_comp_off_balance_patch()
+	apply_standard_leave_balance_report_patch()
+
+
+def apply_standard_leave_balance_report_patch():
+	"""Make standard Employee Leave Balance use the same Comp Off FIFO closing as Leave Application."""
+	from hrms.hr.report.employee_leave_balance import employee_leave_balance as report
+
+	if getattr(report, "_vaaman_comp_off_report_patched", False):
+		return
+
+	original = report.get_balance_details
+
+	def get_balance_details(employee, leave_type, filters, precision):
+		balance = original(employee, leave_type, filters, precision)
+		if leave_type != "Compensatory Off":
+			return balance
+
+		from frappe.utils import add_days, flt
+		from vaaman_hr.overrides.comp_off_balance import get_comp_off_balance_on
+
+		opening = flt(get_comp_off_balance_on(employee, add_days(filters.from_date, -1)), precision)
+		closing = flt(get_comp_off_balance_on(employee, filters.to_date), precision)
+		allocated = flt(balance.get("leaves_allocated"), precision)
+		taken = flt(balance.get("leaves_taken"), precision)
+		expired = flt(opening + allocated - taken - closing, precision)
+		if expired < 0:
+			expired = 0
+
+		balance["opening_balance"] = opening
+		balance["closing_balance"] = closing
+		balance["leaves_expired"] = expired
+		return balance
+
+	report.get_balance_details = get_balance_details
+	report._vaaman_comp_off_report_patched = True
+
+
 def apply_comp_off_balance_patch():
 	"""Monkeypatch HRMS leave balance helpers so internal callers also use FIFO Comp Off."""
 	if getattr(hrms_leave_application, "_vaaman_comp_off_balance_patched", False):

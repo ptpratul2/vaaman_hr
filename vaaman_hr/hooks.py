@@ -301,12 +301,12 @@ override_whitelisted_methods = {
 
 # Request Events
 # ----------------
-# before_request = ["vaaman_hr.utils.before_request"]
+before_request = ["vaaman_hr.overrides.leave_balance.apply_leave_balance_patches"]
 # after_request = ["vaaman_hr.utils.after_request"]
 
 # Job Events
 # ----------
-# before_job = ["vaaman_hr.utils.before_job"]
+before_job = ["vaaman_hr.overrides.leave_balance.apply_leave_balance_patches"]
 # after_job = ["vaaman_hr.utils.after_job"]
 
 # User Data Protection
