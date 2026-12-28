@@ -583,6 +583,8 @@ class CustomSalarySlip(ERPNextSalarySlip):
 
         while current_date <= period_end:
             if current_date in cancelled_only_dates:
+                if current_date in national_holiday_dates:
+                    payable_days += 1
                 current_date += timedelta(days=1)
                 continue
 
@@ -935,7 +937,7 @@ class CustomSalarySlip(ERPNextSalarySlip):
                 if is_relieve_month and current_date > period_end:
                     unmarked_days += 1
                     absent_days += 1
-                elif current_date in cancelled_only_dates:
+                elif current_date in cancelled_only_dates and current_date not in pph_holiday_dates:
                     ignored_cancelled_days += 1
                 elif not is_holiday:
                     unmarked_days += 1
