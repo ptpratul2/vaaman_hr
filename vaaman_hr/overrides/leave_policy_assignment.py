@@ -92,7 +92,12 @@ class CustomLeavePolicyAssignment(LeavePolicyAssignment):
 			return
 
 		if self.assignment_based_on == "Joining Date":
-			self.effective_from = get_eligibility_start_date(date_of_joining)
+			eligibility_start = getdate(get_eligibility_start_date(date_of_joining))
+			self.effective_from = eligibility_start
+			# 16-31 Dec joiners become eligible on 1 Jan of the next year.
+			# Keep the assignment inside that eligibility year.
+			if not self.effective_to or getdate(self.effective_to) < eligibility_start:
+				self.effective_to = getdate(f"{eligibility_start.year}-12-31")
 			return
 
 		if not self.effective_from:
