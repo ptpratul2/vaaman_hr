@@ -15,6 +15,7 @@ from frappe.utils import (
 
 from frappe.model.workflow import apply_workflow
 from frappe import _
+from vaaman_hr.attendance_request_permissions import allowed_employees, employee_allowed
 
 
 import math
@@ -497,14 +498,16 @@ def get_employee_pending_requests(employee_id):
             ]
         )
 
-        attendance_requests = frappe.get_all(
-            "Attendance Request",
-            fields=["name", "reason", "from_date", "docstatus"],
-            filters=[
-                ["employee", "=", employee_id],
-                ["docstatus", "in", pending_statuses["Attendance Request"]]
-            ]
-        )
+        attendance_requests = []
+        if employee_allowed(employee_id, frappe.session.user):
+            attendance_requests = frappe.get_all(
+                "Attendance Request",
+                fields=["name", "reason", "from_date", "docstatus"],
+                filters=[
+                    ["employee", "=", employee_id],
+                    ["docstatus", "in", pending_statuses["Attendance Request"]]
+                ]
+            )
         
         shift_requests = frappe.get_all(
             "Shift Request",
@@ -571,11 +574,17 @@ def get_pending_approvals():
             order_by="creation desc" 
         )
 
+        allowed = allowed_employees(current_user)
+        attendance_employees = approvable_employees
+        if allowed is not None:
+            allowed_set = set(allowed)
+            attendance_employees = [e for e in approvable_employees if e in allowed_set]
+
         attendance_requests = frappe.get_all(
             "Attendance Request",
             fields=["name", "reason", "from_date", "to_date", "explanation", "shift", "docstatus", "employee", "employee_name", "custom_attendance_request_status", "creation", "modified"],
             filters=[
-                ["employee", "in", approvable_employees],
+                ["employee", "in", attendance_employees],
                 ["docstatus", "in", [0, 1, 2]]
             ],
             order_by="creation desc"
@@ -627,6 +636,8 @@ def update_approval_status(doctype, docname, action, rejection_reason=None):
     frappe.flags.ignore_permissions = True
     try:
         doc = frappe.get_doc(doctype, docname)
+        if doc.doctype == "Attendance Request" and not employee_allowed(doc.employee, frappe.session.user):
+            frappe.throw(_("Not permitted"), frappe.PermissionError)
         user_roles = frappe.get_roles()
         is_admin = bool(set(user_roles) & set(['System Manager', 'Administrator']))
 

@@ -1,0 +1,48 @@
+import frappe
+
+EXEMPT_ROLES = {
+    "System Manager",
+    "HO HR Manager",
+    "HO HR User",
+    "HR Manager",
+    "HR User",
+    "Site HR Manager",
+    "Site HR User",
+}
+
+
+def is_exempt(user=None):
+    user = user or frappe.session.user
+    return user == "Administrator" or bool(EXEMPT_ROLES.intersection(frappe.get_roles(user)))
+
+
+def employee_allowed(employee, user=None):
+    user = user or frappe.session.user
+    if is_exempt(user):
+        return True
+    if user == "Guest" or not employee or not isinstance(employee, str):
+        return False
+    e = frappe.db.get_value(
+        "Employee",
+        employee,
+        ["user_id", "leave_approver", "shift_request_approver"],
+        as_dict=True,
+    )
+    if not e:
+        return False
+    current = user.casefold()
+    return any(
+        value and value.casefold() == current
+        for value in (e.user_id, e.leave_approver, e.shift_request_approver)
+    )
+
+
+def allowed_employees(user=None):
+    user = user or frappe.session.user
+    if is_exempt(user):
+        return None
+    return frappe.get_all(
+        "Employee",
+        or_filters={"leave_approver": user, "shift_request_approver": user, "user_id": user},
+        pluck="name",
+    )
