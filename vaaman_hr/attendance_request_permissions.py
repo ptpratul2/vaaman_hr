@@ -46,3 +46,33 @@ def allowed_employees(user=None):
         or_filters={"leave_approver": user, "shift_request_approver": user, "user_id": user},
         pluck="name",
     )
+
+
+def has_permission(doc, ptype=None, user=None, debug=False):
+    # Frappe treats True as "defer to role permissions"; False denies access.
+    # None would also deny access in Frappe 16, so always return a boolean.
+    user = user or frappe.session.user
+    if is_exempt(user):
+        return True
+    if user == "Guest":
+        return False
+    employee = doc.get("employee") if hasattr(doc, "get") else None
+
+    # Check the stored employee as well, because saving uses the document sent by the client.
+    name = doc.get("name") if hasattr(doc, "get") else None
+    if name:
+        if not isinstance(name, (str, int)):
+            return False
+        previous_employee = frappe.db.get_value("Attendance Request", name, "employee")
+        if previous_employee:
+            if not employee_allowed(previous_employee, user):
+                return False
+            if not employee:
+                return False
+            if previous_employee == employee:
+                return True
+
+    if not employee:
+        # new/unsaved doc without employee yet: let normal role perms decide
+        return True
+    return bool(employee_allowed(employee, user))

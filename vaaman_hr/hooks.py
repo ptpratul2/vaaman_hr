@@ -131,9 +131,9 @@ after_migrate = [
 # 	"Event": "frappe.desk.doctype.event.event.get_permission_query_conditions",
 # }
 #
-# has_permission = {
-# 	"Event": "frappe.desk.doctype.event.event.has_permission",
-# }
+has_permission = {
+	"Attendance Request": "vaaman_hr.attendance_request_permissions.has_permission",
+}
 
 # DocType Class
 # ---------------
