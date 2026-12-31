@@ -16,6 +16,8 @@ from frappe.utils import (
 from frappe.model.workflow import apply_workflow
 from frappe import _
 from vaaman_hr.attendance_request_permissions import allowed_employees, employee_allowed
+from vaaman_hr.leave_application_permissions import allowed_employees as allowed_leave_employees
+from vaaman_hr.leave_application_permissions import leave_allowed
 
 
 import math
@@ -491,12 +493,19 @@ def get_employee_pending_requests(employee_id):
 
         leave_requests = frappe.get_all(
             "Leave Application",
-            fields=["name", "leave_type", "from_date", "status"],
+            fields=["name", "leave_type", "from_date", "status", "leave_approver"],
             filters=[
                 ["employee", "=", employee_id],
                 ["status", "in", pending_statuses["Leave Application"]]
             ]
         )
+
+        leave_requests = [
+            leave for leave in leave_requests
+            if leave_allowed(employee_id, leave.get("leave_approver"), frappe.session.user)
+        ]
+        for leave in leave_requests:
+            leave.pop("leave_approver", None)
 
         attendance_requests = []
         if employee_allowed(employee_id, frappe.session.user):
@@ -555,7 +564,14 @@ def get_pending_approvals():
             expense_approver = frappe.get_all("Employee", filters={"expense_approver": current_user}, pluck="name")
             approvable_employees = list(set(leave_employees + shift_employees + expense_approver))
 
-        if not approvable_employees:
+        allowed_leaves = allowed_leave_employees(current_user)
+        doc_approver_leaves = []
+        if allowed_leaves is not None:
+            doc_approver_leaves = frappe.get_all(
+                "Leave Application", filters={"leave_approver": current_user}, pluck="employee"
+            )
+
+        if not approvable_employees and not doc_approver_leaves:
             return {
                 "leave_requests": [],
                 "attendance_requests": [],
@@ -564,15 +580,33 @@ def get_pending_approvals():
                 "compoff_requests": [] 
             }
 
+        leave_employees = approvable_employees
+        if allowed_leaves is not None:
+            allowed_leave_set = set(allowed_leaves)
+            leave_employees = [e for e in approvable_employees if e in allowed_leave_set]
+            for e in doc_approver_leaves:
+                if e not in leave_employees:
+                    leave_employees.append(e)
+
         leave_requests = frappe.get_all(
             "Leave Application",
-            fields=["name", "leave_type", "from_date", "to_date", "status", "employee", "employee_name", "total_leave_days", "creation", "modified", "description"],
+            fields=["name", "leave_type", "from_date", "to_date", "status", "employee", "employee_name", "total_leave_days", "creation", "modified", "description", "leave_approver"],
             filters=[
-                ["employee", "in", approvable_employees],
+                ["employee", "in", leave_employees],
                 ["status", "in", ["Open", "Approved", "Rejected", "Cancelled"]]
             ],
             order_by="creation desc" 
         )
+
+        if allowed_leaves is not None:
+            allowed_leave_set = set(allowed_leaves)
+            leave_requests = [
+                leave for leave in leave_requests
+                if leave.employee in allowed_leave_set
+                or (leave.leave_approver or "").casefold() == (current_user or "").casefold()
+            ]
+        for leave in leave_requests:
+            leave.pop("leave_approver", None)
 
         allowed = allowed_employees(current_user)
         attendance_employees = approvable_employees
@@ -637,6 +671,8 @@ def update_approval_status(doctype, docname, action, rejection_reason=None):
     try:
         doc = frappe.get_doc(doctype, docname)
         if doc.doctype == "Attendance Request" and not employee_allowed(doc.employee, frappe.session.user):
+            frappe.throw(_("Not permitted"), frappe.PermissionError)
+        if doc.doctype == "Leave Application" and not leave_allowed(doc.employee, doc.leave_approver, frappe.session.user):
             frappe.throw(_("Not permitted"), frappe.PermissionError)
         user_roles = frappe.get_roles()
         is_admin = bool(set(user_roles) & set(['System Manager', 'Administrator']))

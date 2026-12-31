@@ -133,6 +133,7 @@ after_migrate = [
 #
 has_permission = {
 	"Attendance Request": "vaaman_hr.attendance_request_permissions.has_permission",
+	"Leave Application": "vaaman_hr.leave_application_permissions.has_permission",
 }
 
 # DocType Class
