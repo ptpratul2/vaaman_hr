@@ -25,16 +25,12 @@ def rec(name, status, docstatus=1):
 
 
 class TestSandwichWindow(unittest.TestCase):
-	def test_delay_three_days(self):
-		start, end = get_evaluation_window("2027-01-20")
-		self.assertEqual(end, date(2027, 1, 17))
-		self.assertEqual(start, date(2026, 12, 1))
-
-	def test_previous_month_tail_after_month_change(self):
-		# On 3 Jan the latest evaluated D is 31 Dec.
-		self.assertEqual(get_evaluation_window("2027-01-03"), (date(2026, 12, 1), date(2026, 12, 31)))
-		self.assertEqual(get_evaluation_window("2027-01-01"), (date(2026, 12, 1), date(2026, 12, 29)))
-		self.assertEqual(get_evaluation_window("2027-01-02"), (date(2026, 12, 1), date(2026, 12, 30)))
+	def test_no_delay_current_month(self):
+		# No delay: evaluate the current month up to today (as before).
+		self.assertEqual(get_evaluation_window("2027-01-20"), (date(2027, 1, 3), date(2027, 1, 20)))
+		self.assertEqual(get_evaluation_window("2027-01-03"), (date(2027, 1, 3), date(2027, 1, 3)))
+		start, end = get_evaluation_window("2027-01-02")
+		self.assertTrue(end < start)  # nothing to evaluate on day 1-2
 
 
 class TestDayStatus(unittest.TestCase):

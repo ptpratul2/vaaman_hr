@@ -14,7 +14,7 @@ from frappe.utils import add_days, cint, get_datetime, getdate, today
 #     Holiday. Done immediately from Attendance doc_events and again as a safety
 #     net in the nightly job.
 
-DELAY_DAYS = 3
+DELAY_DAYS = 0  # no delay (Pratul, 2 Jan 2027); reverse logic handles late corrections
 REVERSE_LOOKBACK_DAYS = 35
 CREATED_BY_POLICY_SECONDS = 120
 
@@ -39,7 +39,12 @@ def get_evaluation_window(today_date):
 	today_date = getdate(today_date)
 	end = add_days(today_date, -DELAY_DAYS)
 	first_of_month = today_date.replace(day=1)
-	start = add_days(first_of_month, -1).replace(day=1)
+	if DELAY_DAYS > 0:
+		# with a delay, also cover the previous month's tail
+		start = add_days(first_of_month, -1).replace(day=1)
+	else:
+		# no delay: current month only, D from day 3, as before
+		start = add_days(first_of_month, 2)
 	return getdate(start), getdate(end)
 
 
