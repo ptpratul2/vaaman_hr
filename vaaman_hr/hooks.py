@@ -173,6 +173,9 @@ doc_events = {
     "Attendance": {
         "after_insert": "vaaman_hr.vaaman_hr.half_day_leaves.validate_half_day_attendance",
         "on_update": "vaaman_hr.vaaman_hr.half_day_leaves.reapply_half_day_attendance_on_update",
+        "on_submit": "vaaman_hr.holiday_policy.on_attendance_submit",
+        "on_cancel": "vaaman_hr.holiday_policy.on_attendance_cancel",
+        "on_update_after_submit": "vaaman_hr.holiday_policy.on_attendance_update_after_submit",
     },
     # "Leave Application": {
     #     "after_submit": "vaaman_hr.overrides.leave_application.update_other_half_on_half_day_leave",
