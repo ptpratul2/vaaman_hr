@@ -97,6 +97,21 @@ def process_holiday_sandwich_policy():
 			return None
 		return get_holiday_status_from_list(hl).get(day_num)
 
+	# Saviour-synced Weekly Off days are decided by Saviour (roster based), so the
+	# sandwich rule must not turn them into Absent.
+	saviour_wo_days = set()
+	if frappe.db.exists("DocType", "Saviour Attendance Log"):
+		for row in frappe.db.get_all(
+			"Saviour Attendance Log",
+			filters={
+				"attendance_date": ["between", [str(from_date), str(to_date)]],
+				"saviour_status": "WO",
+				"employee": ["is", "set"],
+			},
+			fields=["employee", "attendance_date"],
+		):
+			saviour_wo_days.add((row.employee, getdate(row.attendance_date).day))
+
 	# Step 3: For each employee scan day 3 → today
 	for emp_name, employee in employee_map.items():
 		emp_att = att_map.get(emp_name, {})
@@ -127,6 +142,10 @@ def process_holiday_sandwich_policy():
 			# Check 3 — D-2 is Absent
 			rec_d2 = emp_att.get(d2)
 			if not rec_d2 or rec_d2.status != "Absent":
+				continue
+
+			# Skip Weekly Off days that came from Saviour
+			if (emp_name, d1) in saviour_wo_days:
 				continue
 
 			# All 3 conditions passed
